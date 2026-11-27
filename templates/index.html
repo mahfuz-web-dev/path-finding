@@ -1,0 +1,138 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Explore BFS, DFS, Dijkstra and A* pathfinding algorithms on a Dhaka map.">
+  <title>Dhaka Pathfinding Visualizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <script>window.GOOGLE_MAPS_API_KEY = "{{ google_maps_api_key|escapejs }}";</script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/">
+        <span class="brand-mark">↗</span>
+        <span><strong>Pathfinder</strong> </span>
+      </a>
+      <div class="topbar-right">
+        <span class="live-dot"></span><span class="top-status">Dhaka, Bangladesh</span>
+        {% comment %} <span class="version-pill">ACADEMIC PROJECT</span> {% endcomment %}
+      </div>
+    </header>
+
+    <main class="page">
+      <section class="intro">
+        <div>
+          <p class="eyebrow">GRAPH THEORY · GEOSPATIAL VISUALIZATION</p>
+          <h1>Find your path<span>.</span></h1>
+          <p class="intro-copy">Explore how classic pathfinding algorithms navigate a manually connected network of Dhaka landmarks.</p>
+        </div>
+        <div class="intro-stat"><strong>16</strong><span>PREDEFINED NODES</span></div>
+      </section>
+
+      <section class="workspace">
+        <aside class="control-panel panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">ROUTE CONFIGURATION</p><h2>Plan a route</h2></div>
+            <span class="icon-bubble">⌁</span>
+          </div>
+
+          <label for="source">Starting point</label>
+          <div class="select-wrap"><span class="point-dot source-dot"></span>
+            <select id="source" aria-label="Starting point"></select>
+          </div>
+          <label for="destination">Destination</label>
+          <div class="select-wrap"><span class="point-dot destination-dot"></span>
+            <select id="destination" aria-label="Destination"></select>
+          </div>
+
+          <div class="swap-row"><span>Choose landmarks from the lists; click a marker to set destination</span><button id="swap-button" class="text-button" type="button">Swap ↕</button></div>
+
+          <div class="field-divider"></div>
+          <label for="algorithm">Pathfinding algorithm</label>
+          <select id="algorithm" class="algorithm-select">
+            <option value="dijkstra">Dijkstra — shortest weighted path</option>
+            <option value="astar">A* — heuristic search</option>
+            <option value="bfs">BFS — fewest edges</option>
+            <option value="dfs">DFS — depth-first traversal</option>
+          </select>
+          <div class="algorithm-note" id="algorithm-note">Guarantees the minimum total edge weight for non-negative weights.</div>
+
+          <button id="find-button" class="primary-button" type="button"><span>Find route</span><span>→</span></button>
+          <button id="compare-button" class="secondary-button" type="button">Compare all algorithms</button>
+          <button id="reset-button" class="reset-button" type="button">Reset map and results</button>
+
+          <div class="map-legend">
+            <p class="eyebrow">MAP LEGEND</p>
+            <div><span class="legend-marker start"></span>Starting point</div>
+            <div><span class="legend-marker end"></span>Destination</div>
+            <div><span class="legend-line"></span>Calculated route</div>
+            <div><span class="legend-marker node"></span>Graph node</div>
+          </div>
+        </aside>
+
+        <section class="map-panel panel">
+          <div class="map-toolbar">
+            <div><p class="eyebrow">INTERACTIVE NETWORK</p><h2>Dhaka landmark graph</h2></div>
+            <div class="map-actions"><span class="map-tag"><span class="live-dot"></span>16 nodes · 25 edges</span><button id="show-edges" class="mini-button" type="button" aria-pressed="false">Show connections</button></div>
+          </div>
+          <div id="map" role="application" aria-label="Interactive map of Dhaka landmarks">
+            <div class="map-placeholder"><div class="loader"></div><strong>Loading map</strong><span>Connecting to Google Maps…</span></div>
+          </div>
+          <div class="map-footnote"><span>ⓘ</span> This is a manually defined teaching graph. Lines represent graph connections, not verified road routes.</div>
+        </section>
+      </section>
+
+      <section id="result-section" class="results-section" hidden>
+        <div class="section-heading"><div><p class="eyebrow">ALGORITHM OUTPUT</p><h2>Route results</h2></div><span class="success-chip">Route calculated</span></div>
+        <div class="metric-grid">
+          <article class="metric-card"><span class="metric-label">TOTAL DISTANCE</span><strong id="metric-distance">—</strong><small>Along selected graph edges</small></article>
+          <article class="metric-card"><span class="metric-label">EXECUTION TIME</span><strong id="metric-time">—</strong><small>Backend algorithm runtime</small></article>
+          <article class="metric-card"><span class="metric-label">VISITED NODES</span><strong id="metric-visited">—</strong><small>Nodes explored by algorithm</small></article>
+          <article class="metric-card"><span class="metric-label">PATH NODES</span><strong id="metric-path-count">—</strong><small>Nodes in the final route</small></article>
+        </div>
+        <article class="path-card panel">
+          <div><p class="eyebrow">CALCULATED SEQUENCE</p><h3 id="path-title">Route sequence</h3></div>
+          <div id="path-sequence" class="path-sequence"></div>
+          <div id="visited-list" class="visited-list"></div>
+        </article>
+      </section>
+
+      <section id="comparison-section" class="comparison-section" hidden>
+        <div class="section-heading"><div><p class="eyebrow">SIDE-BY-SIDE ANALYSIS</p><h2>Algorithm comparison</h2><p class="section-copy">All four algorithms are executed on the same source, destination and graph.</p></div></div>
+        <div class="table-wrap panel">
+          <table>
+            <thead><tr><th>ALGORITHM</th><th>DISTANCE</th><th>VISITED</th><th>TIME</th><th>PATH NODES</th></tr></thead>
+            <tbody id="comparison-body"></tbody>
+          </table>
+        </div>
+        <p class="comparison-note">BFS minimizes the number of edges, not weighted distance. DFS returns a traversal-dependent path and does not guarantee an optimal route. Runtime varies between executions and is shown for educational comparison.</p>
+      </section>
+
+      <section class="algorithm-info">
+        <div class="section-heading"><div><p class="eyebrow">LEARN THE DIFFERENCE</p><h2>Four ways to find a path</h2></div></div>
+        <div class="algorithm-grid">
+          <article class="algorithm-card"><span class="algorithm-code">01</span><h3>Breadth-First Search</h3><p>Explores the graph level by level using a queue. Finds a path with the fewest edges in an unweighted graph.</p><span class="complexity">O(V + E)</span></article>
+          <article class="algorithm-card"><span class="algorithm-code">02</span><h3>Depth-First Search</h3><p>Explores one branch deeply before backtracking. Useful for traversal, but not guaranteed to find the shortest path.</p><span class="complexity">O(V + E)</span></article>
+          <article class="algorithm-card"><span class="algorithm-code">03</span><h3>Dijkstra</h3><p>Uses a priority queue to expand the closest known node and guarantees an optimal weighted path for non-negative edges.</p><span class="complexity">O((V + E) log V)</span></article>
+          <article class="algorithm-card"><span class="algorithm-code">04</span><h3>A* Search</h3><p>Combines travelled cost with a geographical heuristic to guide the search toward the destination.</p><span class="complexity">Heuristic search</span></article>
+        </div>
+      </section>
+
+      <footer><span>PATHFINDER · DJANGO + GOOGLE MAPS</span><span>Built for graph algorithm learning</span></footer>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="{% static 'js/map.js' %}"></script>
+  {% if google_maps_api_key %}
+    <script async defer src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key|urlencode }}&callback=initMap&loading=async"></script>
+  {% else %}
+    <script>window.MAPS_KEY_MISSING = true;</script>
+  {% endif %}
+</body>
+</html>
