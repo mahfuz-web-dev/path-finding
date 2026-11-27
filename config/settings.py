@@ -18,9 +18,11 @@ SECRET_KEY = os.environ.get(
     "django-insecure-local-development-key-change-before-deployment"
 )
 DEBUG = os.environ.get("DJANGO_DEBUG", "True").lower() == "true"
-ALLOWED_HOSTS = ["127.0.0.1", "localhost"] if DEBUG else os.environ.get(
-    "DJANGO_ALLOWED_HOSTS", "localhost"
-).split(",")
+ALLOWED_HOSTS = [
+    "path-finding-5fyr.onrender.com",
+    "localhost",
+    "127.0.0.1",
+]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
